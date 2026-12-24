@@ -1,0 +1,14 @@
+Weekly Operations Meeting
+
+1. Mark must fix the login authentication issue
+by 26 December 2026. This is urgent and high priority.
+
+2. Sarah must update the project documentation
+by 2 January 2027. This is a medium priority.
+
+3. John should research possible improvements
+to application performance. No deadline has
+been decided. This is a low priority.
+
+4. The team has already completed the database
+backup task. No further action is required.

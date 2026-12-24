@@ -1,0 +1,13 @@
+Project Planning Meeting
+
+Sarah must complete the user interface design
+by 28 December 2026.
+
+John is responsible for preparing the database
+documentation by 30 December 2026.
+
+Lindelani must submit the final project report
+by 5 January 2027.
+
+All tasks are important. The interface design
+should receive high priority.

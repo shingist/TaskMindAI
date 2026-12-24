@@ -1,0 +1,17 @@
+# Python virtual environment
+.venv/
+
+# Python cache
+_pycache_/
+*.pyc
+
+# Environment variables and API keys
+.env
+
+# Local database
+*.db
+*.sqlite
+*.sqlite3
+
+# VS code settings
+.vscode/
