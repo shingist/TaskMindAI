@@ -1,4 +1,4 @@
-from ai_service import analyze_notes
+from ai_provider import analyze_notes
 import streamlit as st
 
 from task_manager import (
@@ -16,7 +16,8 @@ from database import (
     get_tasks,
     update_task_status,
     update_task_details,
-    delete_task
+    delete_task,
+    delete_note
 )
 
 # --------------------------------
@@ -229,9 +230,13 @@ if page == "Dashboard":
         st.write(f"🔵 In Progress: **{in_progress}**")
         st.write(f"🟢 Completed: **{completed}**")
 
+    
     st.divider()
 
-    # Recent activity
+    # --------------------------------
+    # RECENT ACTIVITY
+    # --------------------------------
+
     st.markdown(
         '<div class="section-heading">Recent Activity</div>',
         unsafe_allow_html=True
@@ -262,6 +267,57 @@ if page == "Dashboard":
                     st.caption(
                         f"Created: {note['created_at']}"
                     )
+
+                    # Delete note confirmation
+                    if st.session_state.get("confirm_delete_note_id") == note["id"]:
+
+                        st.warning(
+                            "Are you sure you want to permanently delete this note?"
+                        )
+
+                        confirm_col, cancel_col = st.columns(2)
+
+                        with confirm_col:
+
+                            if st.button(
+                                "Yes, Delete",
+                                key=f"confirm_delete_{note['id']}",
+                                type="primary"
+                            ):
+
+                                delete_note(note["id"])
+
+                                st.session_state.pop(
+                                    "confirm_delete_note_id",
+                                    None
+                                )
+
+                                st.success("Note deleted successfully!")
+                                st.rerun()
+
+                        with cancel_col:
+
+                            if st.button(
+                                "Cancel",
+                                key=f"cancel_delete_{note['id']}"
+                            ):
+
+                                st.session_state.pop(
+                                    "confirm_delete_note_id",
+                                    None
+                                )
+
+                                st.rerun()
+
+                    else:
+
+                        if st.button(
+                            "🗑️ Delete Note",
+                            key=f"delete_note_{note['id']}"
+                        ):
+
+                            st.session_state["confirm_delete_note_id"] = note["id"]
+                            st.rerun()
 
         else:
 
@@ -303,6 +359,7 @@ if page == "Dashboard":
             )
 
 
+
 # --------------------------------
 # ADD NOTES
 # --------------------------------
@@ -316,8 +373,15 @@ elif page == "Add Notes":
         "TaskMind AI will analyse them and extract action items."
     )
 
-    # Capture the user's notes
+    # capture the user's notes
     with st.form("notes_form"):
+
+        # Select AI provider
+        selected_provider = st.selectbox(
+            "Choose AI Provider",
+            ["Cerebras", "Gemini", "Groq"],
+            help="Select the AI provider to analyse your notes."
+        )
 
         note_content = st.text_area(
             "Your notes",
@@ -341,14 +405,21 @@ elif page == "Add Notes":
 
             try:
 
-                with st.spinner("TaskMind AI is analysing your notes..."):
+                with st.spinner(
+                    f"TaskMind AI is analysing your notes using {selected_provider}..."
+                ):
 
-                    result = analyze_notes(note_content.strip())
+                    result = analyze_notes(
+                        note_content.strip(),
+                        provider=selected_provider
+                    )
 
                     st.session_state["pending_analysis"] = result
+
                     st.session_state["pending_note_content"] = (
                         note_content.strip()
                     )
+                    st.session_state["pending_provider"] = selected_provider
 
             except Exception as error:
 
@@ -372,6 +443,10 @@ if "pending_analysis" in st.session_state:
     st.divider()
 
     st.subheader("📋 AI Analysis Results")
+
+    st.caption(
+    f"AI Provider: {st.session_state.get('pending_provider', 'Unknown')}"
+)
 
     # Display AI-generated summary
     st.markdown("### 📝 Summary")
@@ -491,6 +566,7 @@ if "pending_analysis" in st.session_state:
             st.session_state.pop("pending_note_content", None)
             st.session_state.pop("editable_tasks", None)
             st.session_state.pop("edited_summary", None)
+            st.session_state.pop("pending_provider", None)
 
             st.success(
                 "Your reviewed notes and tasks have been saved successfully!"
@@ -507,7 +583,7 @@ if "pending_analysis" in st.session_state:
 # MANAGE TASKS
 # --------------------------------
 
-elif page == "Manage Tasks":
+if page == "Manage Tasks":
 
     st.title("✅ Manage Your Tasks")
 

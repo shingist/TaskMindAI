@@ -1,17 +1,16 @@
 
 import os
 import json
+import time
 
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
 
-# Load environment variables from .env
 load_dotenv()
 
 
-# Define the structure Gemini must return
 TASKMIND_SCHEMA = {
     "type": "OBJECT",
     "properties": {
@@ -64,7 +63,15 @@ def analyze_notes(note_content):
     if not note_content or not note_content.strip():
         raise ValueError("Please enter some notes.")
 
-    client = genai.Client(api_key=api_key)
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(
+            timeout=120000,
+            retry_options=types.HttpRetryOptions(
+                attempts=1
+            )
+        )
+    )
 
     prompt = f"""
     You are TaskMind AI, a careful personal organisation assistant.
@@ -86,16 +93,59 @@ def analyze_notes(note_content):
     {note_content}
     """
 
-    response = client.models.generate_content(
-        model="gemini-3.8-flash",
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            response_schema=TASKMIND_SCHEMA
-        )
-    )
+    max_attempts = 2
+    last_error = None
 
-    if not response.text:
-        raise ValueError("Gemini returned an empty response.")
+    for attempt in range(max_attempts):
 
-    return json.loads(response.text)
+        try:
+            response = client.models.generate_content(
+                model="gemini-3.5-flash-lite",
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=TASKMIND_SCHEMA
+                )
+            )
+
+            if not response.text:
+                raise ValueError(
+                    "Gemini returned an empty response."
+                )
+
+            return json.loads(response.text)
+
+        except Exception as error:
+
+            last_error = error
+
+            error_message = str(error).upper()
+            status_code = getattr(error, "status_code", None)
+
+            retryable = (
+                status_code in [408, 429, 500, 502, 503, 504, 529]
+                or any(
+                    code in error_message
+                    for code in [
+                        "408", "429", "500", "502",
+                        "503", "504", "529",
+                        "DEADLINE_EXCEEDED",
+                        "UNAVAILABLE"
+                    ]
+                )
+            )
+
+            if not retryable or attempt == max_attempts - 1:
+                break
+
+            print(
+                "Gemini is temporarily experiencing delays. "
+                "Retrying in 3 seconds..."
+            )
+
+            time.sleep(3)
+
+    raise RuntimeError(
+        f"Gemini request failed after {max_attempts} attempts. "
+        f"Last error: {last_error}"
+    ) from last_error

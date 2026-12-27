@@ -199,6 +199,30 @@ def delete_task(task_id):
     connection.commit()
     connection.close()
 
+# --------------------------------
+# DELETE NOTE
+# --------------------------------
+
+def delete_note(note_id):
+
+    connection = get_connection()
+    cursor = connection.cursor()
+
+    # Keep tasks, but disconnect them from the deleted note
+    cursor.execute("""
+        UPDATE tasks
+        SET note_id = NULL
+        WHERE note_id = ?
+    """, (note_id,))
+
+    # Delete the note
+    cursor.execute("""
+        DELETE FROM notes
+        WHERE id = ?
+    """, (note_id,))
+
+    connection.commit()
+    connection.close()
 
 
 # 8. Initialise the database
