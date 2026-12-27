@@ -1,56 +1,71 @@
-# TaskMind AI – Intelligent Task Management Assistant
+# 🤖 TaskMind AI – Intelligent Task Management Assistant
 
 ## Overview
 
-TaskMind AI is an AI-powered task management application built with Python and Streamlit. It helps users transform unstructured meeting notes, discussions, and project updates into organised, actionable tasks.
+TaskMind AI is an AI-powered note organisation and task management application developed using Python, Streamlit and SQLite.
 
-The application uses Google Gemini AI to analyse notes, generate summaries, and extract action items. Users can review and edit the AI-generated results before saving them to a local SQLite database.
+It helps users transform unstructured meeting notes, discussions and project updates into organised, actionable tasks.
 
-TaskMind AI also provides a dashboard for monitoring tasks, tracking progress, managing priorities, and identifying overdue activities.
+The application integrates three AI providers — **Google Gemini, Groq and Cerebras** — to analyse notes, generate summaries and extract action items.
+
+Users can review and edit AI-generated results before approving and saving them to the database.
 
 ## Key Features
 
 ### 1. AI-Powered Note Analysis
-- Analyse unstructured notes using Google Gemini AI.
+- Analyse notes using Gemini, Groq or Cerebras.
 - Generate concise summaries.
-- Extract actionable tasks from notes.
+- Automatically extract actionable tasks.
 - Identify responsible people and due dates when explicitly provided.
-- Assign task priorities.
-- Review and edit extracted information before saving.
+- Assign task priorities (Low, Medium or High).
+- Review and edit AI-generated results before saving.
 
-### 2. Task Management
+### 2. Note Management
+- Save analysed notes and summaries.
+- View recently saved notes.
+- Delete notes with confirmation.
+- Preserve associated tasks when deleting their original notes.
+
+### 3. Task Management
 - Create tasks manually.
-- View saved tasks.
-- Edit task descriptions, owners, due dates, and priorities.
+- View and manage saved tasks.
+- Edit task descriptions, owners, due dates and priorities.
 - Delete tasks with confirmation.
 - Update task statuses:
   - Pending
   - In Progress
   - Completed
 
-### 3. Task Tracking
+### 4. Task Tracking
 - Monitor total tasks.
 - Track pending and completed tasks.
-- Identify overdue tasks.
+- Identify overdue activities.
 - Filter tasks by status and priority.
 - View task completion statistics.
 
-### 4. Dashboard
-- View an overview of task progress.
+### 5. Productivity Dashboard
+- View an overview of productivity.
 - Monitor important task statistics.
-- Access recently saved notes and tasks.
-- Navigate quickly to the main application features.
+- Track overall task progress.
+- Access recent notes and tasks.
+- Navigate quickly between application features.
 
 ## Technologies Used
 
 | Technology | Purpose |
 |---|---|
 | Python | Main programming language |
-| Streamlit | User interface |
-| Google Gemini AI | Note analysis and task extraction |
-| Google Gen AI SDK | Communication with Gemini |
+| Streamlit | Interactive user interface |
 | SQLite | Local database storage |
+| Google Gemini | AI-powered note analysis |
+| Groq | AI-powered note analysis |
+| Cerebras | AI-powered note analysis |
+| Google Gen AI SDK | Gemini integration |
+| Groq SDK | Groq integration |
+| Cerebras Cloud SDK | Cerebras integration |
 | python-dotenv | Environment variable management |
+| Git and GitHub | Version control and source code hosting |
+| Visual Studio Code | Development environment |
 
 ## Project Structure
 
@@ -58,15 +73,21 @@ TaskMind AI also provides a dashboard for monitoring tasks, tracking progress, m
 TaskMindAI/
 │
 ├── app.py
+├── ai_provider.py
 ├── ai_service.py
+├── groq_service.py
+├── cerebras_service.py
+│
 ├── database.py
 ├── task_manager.py
 │
 ├── test_ai.py
+├── test_ai_provider.py
+├── test_groq.py
+├── test_cerebras.py
 ├── test_task_manager.py
 │
 ├── requirements.txt
-├── .env
 ├── .env.example
 ├── .gitignore
 ├── README.md
@@ -79,17 +100,15 @@ TaskMindAI/
 └── .venv/
 ```
 
-The SQLite database is created locally when the application runs. It is not included in the Git repository.
+*Note: The structure represents the main project files. Local environment files and the SQLite database are not intended to be committed to GitHub.*
 
 ## Installation and Setup
 
-Follow these instructions to run TaskMind AI locally.
-
 ### Prerequisites
 
-- Python installed on your computer.
-- Git installed (optional, for cloning the repository).
-- A Google Gemini API key.
+- Python installed.
+- Git installed (optional, for cloning).
+- API keys for the AI providers you intend to use.
 
 ### Step 1: Clone the Repository
 
@@ -109,7 +128,7 @@ cd TaskMindAI
 python -m venv .venv
 ```
 
-Activate the virtual environment on Windows PowerShell:
+Activate it using Windows PowerShell:
 
 ```powershell
 .venv\Scripts\Activate.ps1
@@ -121,21 +140,25 @@ Activate the virtual environment on Windows PowerShell:
 pip install -r requirements.txt
 ```
 
-### Step 4: Configure the Gemini API Key
+### Step 4: Configure API Keys
 
-Create a copy of the example environment file:
+Create your environment file:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Open `.env` and add your Gemini API key:
+Open `.env` and add the API keys for the providers you want to use:
 
 ```env
-GEMINI_API_KEY=your_actual_api_key
+GEMINI_API_KEY=your_gemini_api_key
+GROQ_API_KEY=your_groq_api_key
+CEREBRAS_API_KEY=your_cerebras_api_key
 ```
 
-**Important:** Never upload your actual API key or `.env` file to GitHub.
+You only need to configure the providers you intend to use.
+
+**Security:** Never upload your actual `.env` file or API keys to GitHub.
 
 ### Step 5: Run the Application
 
@@ -143,23 +166,21 @@ GEMINI_API_KEY=your_actual_api_key
 streamlit run app.py
 ```
 
-Streamlit will start the application and provide a local URL in your terminal.
-
-Open that URL in your browser to use TaskMind AI.
+Streamlit will provide a local URL in your terminal. Open it in your browser to access TaskMind AI.
 
 ## Database Design
 
-TaskMind AI uses SQLite to store information locally.
+TaskMind AI uses SQLite for local data storage.
 
-The database contains two main tables:
+The application contains two main tables:
 
-**Notes**
+### Notes
 - ID
 - Original note content
 - AI-generated summary
 - Creation date
 
-**Tasks**
+### Tasks
 - ID
 - Associated note ID
 - Task description
@@ -169,69 +190,72 @@ The database contains two main tables:
 - Status
 - Creation date
 
-A task can be linked to its original note, allowing users to trace tasks back to the information from which they were extracted.
+Tasks can be linked to their original notes. When a note is deleted, its associated tasks are preserved but disconnected from that note.
 
-## How AI Is Used
+The database is created locally when the application runs.
 
-Google Gemini AI is used to analyse user-provided notes and convert relevant information into structured data.
+## AI Integration
 
-The AI is instructed to:
-- Produce a concise summary.
-- Identify genuine action items.
-- Extract responsible people and deadlines when available.
-- Avoid inventing missing owners or deadlines.
-- Assign an appropriate priority.
-- Return structured results that the application can display and process.
+TaskMind AI uses a multi-provider architecture through `ai_provider.py`.
 
-AI-generated results are not automatically saved. Users can review and edit the extracted information before approving it.
+Each AI provider has its own service module:
+
+- `ai_service.py` – Google Gemini
+- `groq_service.py` – Groq
+- `cerebras_service.py` – Cerebras
+
+The application instructs the selected AI provider to:
+
+1. Generate a concise summary.
+2. Identify genuine action items.
+3. Extract responsible people and deadlines when available.
+4. Avoid inventing missing information.
+5. Assign appropriate task priorities.
+6. Return structured results for the application.
+
+AI-generated information is not automatically saved. Users must review and approve the results first.
 
 ## Testing and Validation
 
-Testing is performed to verify that the application behaves as expected.
+The project includes tests for:
 
-The project includes:
-- AI integration testing.
-- Task management logic testing.
-- Overdue task detection testing.
-- Priority and status label testing.
-- Task statistics testing.
-- Manual application workflow testing.
+- AI provider integration.
+- Multi-provider response consistency.
+- Task management functionality.
+- Overdue task detection.
+- Priority and status labels.
+- Task statistics.
+- Manual application workflows.
 
-### Sample Note Testing
-
-Three sample note files are included in the `samples` directory.
-
-They are designed to test:
-1. Clear tasks with explicitly assigned owners and deadlines.
-2. Tasks with missing owners and deadlines.
-3. Different priorities and discussions involving completed tasks.
-
-**Current testing progress:** The first sample has been analysed successfully. All three extracted tasks were checked and correctly identified, including their descriptions, responsible people, due dates, and priorities. The remaining two sample tests are still pending.
+Sample notes are provided in the `samples/` directory to test different scenarios, including explicitly assigned tasks, missing deadlines and different priorities.
 
 ## Responsible Use of AI
 
-During development, AI was used as an integration component to support note analysis and task extraction.
+AI-generated summaries and tasks may occasionally contain inaccuracies.
 
-The application includes a human review step before AI-generated tasks are saved. This helps users identify and correct inaccurate or incomplete results.
+TaskMind AI includes a human review and approval process before saving extracted tasks. This allows users to correct incomplete or inaccurate information.
 
-One challenge encountered during development was a temporary Gemini API `503 UNAVAILABLE` response. This indicated that the AI service was temporarily unavailable. The application workflow was tested separately where possible, and retrying the AI request was used as the practical response rather than treating the error as a problem with the user's notes.
+The application also handles temporary AI service availability issues through error handling and provider selection.
 
 ## Future Improvements
 
-Potential improvements include:
+Potential enhancements include:
 
-- Deploying the application online.
-- Adding user authentication and individual accounts.
-- Introducing task reminders and notifications.
-- Supporting task export to CSV or Excel.
-- Adding more advanced task analytics.
-- Improving error handling and AI service reliability.
-- Supporting additional AI providers.
+- Online application deployment.
+- User authentication and individual accounts.
+- Task reminders and notifications.
+- CSV and Excel exports.
+- Advanced productivity analytics.
+- Improved AI service reliability.
+- Additional AI provider integrations.
 
 ## Developer
 
 **Project:** TaskMind AI  
 **Purpose:** AI-powered note organisation and task management  
-**Developed using:** Python, Streamlit, SQLite, and Google Gemini AI.
+**Programming Language:** Python  
+**Framework:** Streamlit  
+**Database:** SQLite  
+**AI Providers:** Google Gemini, Groq and Cerebras  
 
-This project was developed as a practical demonstration of Python development, database integration, AI-assisted application development, problem-solving, and software testing.
+This project demonstrates practical skills in Python development, database integration, AI-assisted application development, software testing, problem-solving and multi-provider API integration.
